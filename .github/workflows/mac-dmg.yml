@@ -1,1 +1,65 @@
+name: Build static_analyzer macOS M1 DMG
 
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos-arm64:
+    runs-on: macos-15
+
+    defaults:
+      run:
+        working-directory: static_analyzer_GitHub_Windows_Build
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python ARM64
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: arm64
+
+      - name: Prepare Python and Tkinter
+        run: |
+          test "$(uname -m)" = arm64
+          PYTHON=python3
+          if ! "$PYTHON" -c 'import tkinter; print(tkinter.Tcl().eval("info patchlevel"))'; then
+            brew install python@3.12 python-tk@3.12
+            PYTHON="$(brew --prefix python@3.12)/bin/python3.12"
+          fi
+          "$PYTHON" -m venv .venv-mac
+          .venv-mac/bin/python -m pip install --upgrade pip pyinstaller pillow
+
+      - name: Run source tests
+        run: .venv-mac/bin/python -m unittest discover -s tests -v
+
+      - name: Build native Apple Silicon app
+        run: |
+          .venv-mac/bin/python -c 'from PIL import Image; Image.open("assets/app_icon.png").convert("RGBA").save("assets/app.icns", format="ICNS")'
+          .venv-mac/bin/python -m PyInstaller --noconfirm --clean --windowed --onedir --target-arch arm64 --name static_analyzer --osx-bundle-identifier mn.arthurprojects.staticanalyzer --icon assets/app.icns --add-data 'assets:assets' main.py
+          test -d dist/static_analyzer.app
+          test "$(lipo -archs dist/static_analyzer.app/Contents/MacOS/static_analyzer)" = arm64
+          codesign --verify --deep --strict dist/static_analyzer.app
+
+      - name: Create and verify DMG
+        run: |
+          mkdir -p FINAL_RELEASE
+          staging=$(mktemp -d)
+          trap 'rm -rf "$staging"' EXIT
+          ditto dist/static_analyzer.app "$staging/static_analyzer.app"
+          ln -s /Applications "$staging/Applications"
+          hdiutil create -volname 'static_analyzer' -srcfolder "$staging" -format UDZO -ov FINAL_RELEASE/static_analyzer_M1.dmg
+          hdiutil verify FINAL_RELEASE/static_analyzer_M1.dmg
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: static_analyzer_M1_DMG
+          path: static_analyzer_GitHub_Windows_Build/FINAL_RELEASE/static_analyzer_M1.dmg
+          if-no-files-found: error
+          retention-days: 30
