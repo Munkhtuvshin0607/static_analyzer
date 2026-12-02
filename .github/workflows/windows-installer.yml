@@ -1,0 +1,52 @@
+name: Build static_analyzer Setup EXE (No Admin)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  windows-installer:
+    runs-on: windows-2022
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: static_analyzer_GitHub_Windows_Build
+
+    steps:
+      - name: Get source code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Build Windows app
+        run: |
+          python -m pip install --upgrade pyinstaller
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name static_analyzer --icon assets/app.ico --add-data "assets;assets" main.py
+
+      - name: Build Setup.exe
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) { throw 'Inno Setup not found' }
+          & $compiler installer/windows.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
+
+      - name: Verify installer
+        run: python package_release.py
+
+      - name: Upload Setup.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: static_analyzer_Windows_Installer
+          path: static_analyzer_GitHub_Windows_Build/release/static_analyzer_Setup.exe
+          if-no-files-found: error
