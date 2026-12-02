@@ -9,7 +9,7 @@ jobs:
   windows-installer:
     runs-on: windows-2022
     permissions:
-      contents: read
+      contents: write
     defaults:
       run:
         working-directory: static_analyzer_GitHub_Windows_Build
@@ -50,3 +50,9 @@ jobs:
           name: static_analyzer_Windows_Installer
           path: static_analyzer_GitHub_Windows_Build/release/static_analyzer_Setup.exe
           if-no-files-found: error
+      - name: Publish Windows EXE
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v1.0.1 release/static_analyzer_Setup.exe --repo "$env:GITHUB_REPOSITORY"
