@@ -10,7 +10,15 @@ class BrandingTests(unittest.TestCase):
             sample.write_bytes(b'MZ' + b'\x00' * 150)
             report = analyze_file(sample)[2]
             self.assertIn('static_analyzer', report)
-            self.assertIn('static_analyzer v6', report)
+            self.assertIn('static_analyzer — STATIC ANALYSIS', report)
+            self.assertNotIn('static_analyzer v6', report)
+
+    def test_clean_ui_branding(self):
+        source = (Path(__file__).resolve().parents[1] / 'main.py').read_text(encoding='utf-8')
+        self.assertNotIn('Unified Edition v6', source)
+        self.assertNotIn('Midnight Gold Theme', source)
+        self.assertNotIn('Midnight Gold UI', source)
+        self.assertNotIn('Do not execute suspicious samples', source)
 
     def test_installer_artifact_name_in_sources(self):
         root = Path(__file__).resolve().parents[1]

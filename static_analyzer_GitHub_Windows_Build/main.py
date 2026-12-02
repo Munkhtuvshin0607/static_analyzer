@@ -330,7 +330,7 @@ def analyze_file(path):
             evidence.append(f'• {title}\n  Evidence: {", ".join(hits[:12])}')
         for desc,pts,proof in best['findings']:
             evidence.append(f'• {desc}\n  Evidence: {proof}')
-    tech=['static_analyzer v6 — STATIC ANALYSIS','='*64,
+    tech=['static_analyzer — STATIC ANALYSIS','='*64,
           'Date: '+datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
           'File: '+p.name,'File Size: '+f'{len(raw):,} bytes', 'File Type: '+outerkind,
           'SHA-256 (Container): '+hashlib.sha256(raw).hexdigest(),
@@ -423,7 +423,7 @@ class AnalyzerApp(tk.Tk):
         self.path = None
         self.report = ''
         self.pathvar = tk.StringVar(value='No file selected')
-        self.status = tk.StringVar(value='Offline • Read-only • Executables are never executed')
+        self.status = tk.StringVar(value='Ready')
         self.risk = tk.StringVar(value='RISK LEVEL: —')
         self.family = tk.StringVar(value='MALWARE FAMILY: —')
         self._set_icon()
@@ -486,9 +486,7 @@ class AnalyzerApp(tk.Tk):
 
         header = tk.Frame(outer, bg=self.PANEL, highlightbackground=self.GOLD, highlightthickness=1)
         header.pack(fill='x', pady=(0, 12))
-        tk.Label(header, text='static_analyzer', font=('Segoe UI', 24, 'bold'), bg=self.PANEL, fg=self.GOLD_2).pack(anchor='w', padx=16, pady=(14, 0))
-        tk.Label(header, text='Unified Edition v6 • Midnight Gold Theme • Offline Static Analysis • EXE / DLL / ZIP / Mach-O',
-                 font=('Segoe UI', 10), bg=self.PANEL, fg=self.MUTED).pack(anchor='w', padx=16, pady=(2, 14))
+        tk.Label(header, text='static_analyzer', font=('Segoe UI', 24, 'bold'), bg=self.PANEL, fg=self.GOLD_2).pack(anchor='w', padx=16, pady=14)
 
         toolbar = tk.Frame(outer, bg=self.BG)
         toolbar.pack(fill='x', pady=(0, 8))
@@ -533,11 +531,6 @@ class AnalyzerApp(tk.Tk):
         self.verdict = scrolledtext.ScrolledText(right_wrap)
         self._style_text(self.verdict, ('Consolas' if sys.platform == 'win32' else 'Menlo', 11))
         self.verdict.pack(fill='both', expand=True, padx=10, pady=(0, 10))
-
-        footer = tk.Frame(outer, bg=self.PANEL)
-        footer.pack(fill='x', pady=(10, 0))
-        tk.Label(footer, text='Midnight Gold UI • Offline only • Read-only inspection • Do not execute suspicious samples',
-                 bg=self.PANEL, fg=self.MUTED, font=('Segoe UI', 9)).pack(anchor='w', padx=12, pady=8)
 
         self.text(self.tech, 'Choose File → Start Analysis')
         self.text(self.verdict, 'Analysis findings will appear here.\n\nMalware family identification requires verified hash/signature evidence.')
