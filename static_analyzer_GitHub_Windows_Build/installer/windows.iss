@@ -15,7 +15,6 @@ DisableProgramGroupPage=yes
 DisableDirPage=yes
 DisableReadyPage=yes
 DisableWelcomePage=yes
-PrivilegesRequiredOverridesAllowed=none
 OutputDir=..\release
 OutputBaseFilename=static_analyzer_Setup
 Compression=lzma2
