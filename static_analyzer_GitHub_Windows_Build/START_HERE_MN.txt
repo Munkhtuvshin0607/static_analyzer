@@ -1,0 +1,21 @@
+static_analyzer — Windows нэг файлын installer (GitHub Actions build)
+
+ЭНЭ ZIP БОЛ ЭХ КОД. Хэрэглэгчид тараах файл биш.
+
+GitHub-д оруулах:
+1. https://github.com/new?name=static_analyzer - ороод Create repository.
+2. Энэ ZIP-ийг задлаад, .github (цэгтэй) хавтсыг оролцуулан БҮХ файлыг
+   repository дотор Add file > Upload files хэсэгт оруулна.
+   ZIP файлыг өөрийг нь upload хийж БОЛОХГҮЙ: файлуудыг задалсан байх ёстой.
+3. Commit changes дарна. main branch-д commit хийгдэхэд Windows build автоматаар эхэлнэ.
+4. Actions -> Build static_analyzer Setup EXE (No Admin) -> хамгийн шинэ амжилттай run ->
+   Artifacts -> static_analyzer_Windows_Installer татаж авна.
+5. GitHub artifact ZIP-ийг задлахад ганц static_analyzer_Setup.exe байна.
+   Үүнийг Windows 10/11 x64 дээр хоёр дараад энгийнээр суулгана.
+
+Хэрэв Actions автоматаар эхлэхгүй бол Actions > workflow > Run workflow ашиглана.
+Mac Finder дээр .github харагдахгүй бол Cmd + Shift + . дараарай.
+
+Build эзэмшигч компьютер дээр Python/IDE/бат файлын оролцоо хэрэглэгчид хэрэггүй.
+Энэ source zip-ийн BUILD_INSTALLER.bat нь GitHub бус Windows build машины нэмэлт хувилбар.
+Installer нь одоогоор code-signing/notarization хийгдээгүй, Windows SmartScreen warning өгч болно.
