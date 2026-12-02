@@ -1,25 +1,28 @@
-name: Build static_analyzer Setup EXE (No Admin)
+name: Build and Publish static_analyzer Windows
 
 on:
   push:
     branches: [main]
+    paths:
+      - 'static_analyzer_GitHub_Windows_Build/**'
+      - '.github/workflows/windows-installer.yml'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   windows-installer:
     runs-on: windows-2022
-    permissions:
-      contents: write
+
     defaults:
       run:
         working-directory: static_analyzer_GitHub_Windows_Build
 
     steps:
-      - name: Get source code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
           architecture: x64
@@ -32,27 +35,29 @@ jobs:
           python -m pip install --upgrade pyinstaller
           python -m PyInstaller --noconfirm --clean --windowed --onedir --name static_analyzer --icon assets/app.ico --add-data "assets;assets" main.py
 
-      - name: Build Setup.exe
+      - name: Build Setup EXE
         shell: pwsh
         run: |
           choco install innosetup --yes --no-progress
           $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (!(Test-Path $compiler)) { throw 'Inno Setup not found' }
           & $compiler installer/windows.iss
-          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
+          if ($LASTEXITCODE -ne 0) {
+            throw "Installer build failed"
+          }
 
       - name: Verify installer
         run: python package_release.py
 
-      - name: Upload Setup.exe
-        uses: actions/upload-artifact@v4
-        with:
-          name: static_analyzer_Windows_Installer
-          path: static_analyzer_GitHub_Windows_Build/release/static_analyzer_Setup.exe
-          if-no-files-found: error
-      - name: Publish Windows EXE
+      - name: Publish EXE to Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload v1.0.1 release/static_analyzer_Setup.exe --repo "$env:GITHUB_REPOSITORY"
+          $exe = "release/static_analyzer_Setup.exe"
+          if (!(Test-Path $exe)) {
+            throw "Setup.exe not found"
+          }
+          gh release upload v1.0.1 $exe --clobber --repo "$env:GITHUB_REPOSITORY"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Release upload failed"
+          }
